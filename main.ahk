@@ -3,6 +3,7 @@
 ;  Combined Visage + former Agfa script + mouse jiggler
 ;  + Visage bar (copy link to Teams, workspace save / restore)
 ;  Single workstation: Visage (vsclient.exe) + PowerScribe 360
+;  1.20.3: test release for the 1.20.2 load test - no behavior change.
 ;  1.20.2: the updater load-tests a downloaded version (AutoHotkey
 ;          /validate) and skips it if it would not start (UNTESTED).
 ;  1.20.1: live update test only - no behavior change from 1.20.0.
@@ -139,7 +140,7 @@ InstallMouseHook()
 ; ---------------- CONFIG ----------------
 ; ---- Auto-update (rev 20) ----
 ; @@AHK-AUTOUPDATE@@  <- marker line. The updater refuses any download without it.
-SCRIPT_VERSION := "1.20.2"     ; bump this AND version.txt on every release
+SCRIPT_VERSION := "1.20.3"     ; bump this AND version.txt on every release
 GITHUB_USER    := "kmunawa1"
 GITHUB_REPO    := "ahk"
 ; GitHub Pages only. raw.githubusercontent.com is blocked on the hospital
