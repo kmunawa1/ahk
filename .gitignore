@@ -1,0 +1,4 @@
+*.ini
+*.bak
+*.new
+.DS_Store
