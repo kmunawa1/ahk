@@ -3,6 +3,8 @@
 ;  Combined Visage + former Agfa script + mouse jiggler
 ;  + Visage bar (copy link to Teams, workspace save / restore)
 ;  Single workstation: Visage (vsclient.exe) + PowerScribe 360
+;  1.20.2: the updater load-tests a downloaded version (AutoHotkey
+;          /validate) and skips it if it would not start (UNTESTED).
 ;  1.20.1: live update test only - no behavior change from 1.20.0.
 ;  Rev 20 (version 1.20.0): AUTO-UPDATE from GitHub Pages
 ;          (kmunawa1.github.io/ahk). Checks 15 s after launch and every
@@ -137,7 +139,7 @@ InstallMouseHook()
 ; ---------------- CONFIG ----------------
 ; ---- Auto-update (rev 20) ----
 ; @@AHK-AUTOUPDATE@@  <- marker line. The updater refuses any download without it.
-SCRIPT_VERSION := "1.20.1"     ; bump this AND version.txt on every release
+SCRIPT_VERSION := "1.20.2"     ; bump this AND version.txt on every release
 GITHUB_USER    := "kmunawa1"
 GITHUB_REPO    := "ahk"
 ; GitHub Pages only. raw.githubusercontent.com is blocked on the hospital
@@ -2177,7 +2179,9 @@ VisageKeepAlive()
 ;  version.txt (one line, e.g. 1.20.1) and main.ahk at AU_BASE_URL.
 ;  A download is accepted only if it has the @@AHK-AUTOUPDATE@@ marker
 ;  AND a SCRIPT_VERSION line equal to version.txt. Install: write .new,
-;  copy this file to .bak, move .new over this file, Reload.
+;  load-test .new with AutoHotkey /validate (1.20.2; a version that would
+;  not start is skipped, so a bad release can't kill the updater on every
+;  station), copy this file to .bak, move .new over this file, Reload.
 ;  Automatic checks install only when idle (AU_TryInstall); Ctrl+Alt+U
 ;  installs at once. Failures are silent unless the check was manual.
 ; ============================================================
@@ -2264,6 +2268,26 @@ AU_Install(newCode, newVer, manual)
         if FileExist(tmp)
             FileDelete tmp
         FileAppend newCode, tmp, "UTF-8"
+    }
+    catch as e
+    {
+        if manual
+            AU_Msg("Update to " newVer " failed: " e.Message)
+        return
+    }
+    ; 1.20.2: make sure the new version would actually start. If it has a
+    ; load-time error, installing it would stop this script - and with it
+    ; the updater - on every station.
+    err := AU_Validate(tmp)
+    if (err != "")
+    {
+        try FileDelete tmp
+        if manual
+            AU_Msg("Version " newVer " is posted, but it would not start, so it was NOT installed.`n`n" err)
+        return
+    }
+    try
+    {
         FileCopy A_ScriptFullPath, bak, true     ; keep the last working copy
         FileMove tmp, A_ScriptFullPath, true     ; swap in the new version
     }
@@ -2277,6 +2301,38 @@ AU_Install(newCode, newVer, manual)
     TrayTip "Updated " SCRIPT_VERSION " -> " newVer, "Visage script"
     Sleep 1500
     Reload
+}
+
+; Load-test a script file without running it: AutoHotkey /validate with
+; /ErrorStdOut (errors go to stderr, no dialog). Returns "" if it loads,
+; otherwise a short reason. Anything unexpected (no exit code, timeout,
+; Exec failing) counts as a failure, so the worst case is "no update",
+; never a broken install.
+AU_Validate(path)
+{
+    cmd := '"' A_AhkPath '" /ErrorStdOut /validate "' path '"'
+    try
+        ex := ComObject("WScript.Shell").Exec(cmd)
+    catch as e
+        return "Could not run the load test: " e.Message
+    start := A_TickCount
+    while (ex.Status = 0)            ; 0 = still running
+    {
+        if (A_TickCount - start > 20000)
+        {
+            try ex.Terminate()
+            return "Load test timed out."
+        }
+        Sleep 100
+    }
+    code := ex.ExitCode
+    if (code = 0)
+        return ""
+    msg := ""
+    try msg := Trim(ex.StdErr.ReadAll(), " `t`r`n")
+    if (StrLen(msg) > 600)
+        msg := SubStr(msg, 1, 600) "..."
+    return "Load test failed (exit code " code ")." (msg != "" ? "`n" msg : "")
 }
 
 ; At launch: if the previous run just installed an update, say so once.
