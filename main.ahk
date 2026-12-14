@@ -3,7 +3,8 @@
 ;  Combined Visage + former Agfa script + mouse jiggler
 ;  + Visage bar (copy link to Teams, workspace save / restore)
 ;  Single workstation: Visage (vsclient.exe) + PowerScribe 360
-;  Rev 20 (version 1.20.0, untested): AUTO-UPDATE from GitHub Pages
+;  1.20.1: live update test only - no behavior change from 1.20.0.
+;  Rev 20 (version 1.20.0): AUTO-UPDATE from GitHub Pages
 ;          (kmunawa1.github.io/ahk). Checks 15 s after launch and every
 ;          4 h; a newer version installs only after 5 min with no mouse /
 ;          keyboard input, then the script reloads. Ctrl+Alt+U = check
@@ -136,7 +137,7 @@ InstallMouseHook()
 ; ---------------- CONFIG ----------------
 ; ---- Auto-update (rev 20) ----
 ; @@AHK-AUTOUPDATE@@  <- marker line. The updater refuses any download without it.
-SCRIPT_VERSION := "1.20.0"     ; bump this AND version.txt on every release
+SCRIPT_VERSION := "1.20.1"     ; bump this AND version.txt on every release
 GITHUB_USER    := "kmunawa1"
 GITHUB_REPO    := "ahk"
 ; GitHub Pages only. raw.githubusercontent.com is blocked on the hospital
